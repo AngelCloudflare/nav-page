@@ -33,11 +33,12 @@ async function ensureSchema(db) {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL, url TEXT NOT NULL, grp TEXT NOT NULL DEFAULT '常用站点',
       descr TEXT NOT NULL DEFAULT '', icon TEXT NOT NULL DEFAULT '',
-      sort INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL DEFAULT 0)`),
+      sort INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL DEFAULT 0, clicks INTEGER NOT NULL DEFAULT 0)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT NOT NULL)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY, expires INTEGER NOT NULL)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS login_fails(ip_hash TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL)`),
   ]);
+  await db.prepare('ALTER TABLE links ADD COLUMN clicks INTEGER NOT NULL DEFAULT 0').run().catch(()=>{});
   const row = await db.prepare("SELECT v FROM settings WHERE k='admin_hash'").first();
   if (!row) {
     // initial password hash injected at deploy time via env INIT_ADMIN_HASH
@@ -66,9 +67,10 @@ function validLink(b) {
   if (url.length > 500 || !/^https?:\/\/[^\s<>"']+$/.test(url)) return "链接必须是 http/https 地址";
   if (grp.length > 30) return "分组名太长";
   if (descr.length > 500) return "简介不超过500字";
-  if (icon.length > 500) return "图标太长";
+  if (icon.length > 60000) return "图标太大了";
+  if (icon.startsWith("data:") && !/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(icon)) return "图标图片格式不合法";
   if (icon && /^https?:\/\//.test(icon) && /[\s<>"']/.test(icon)) return "图标地址不合法";
-  if (icon && !/^https?:\/\//.test(icon) && icon.length > 8) return "图标填图片地址或不超过8个字符";
+  if (icon && !/^https?:\/\//.test(icon) && !icon.startsWith("data:") && icon.length > 8) return "图标填图片地址或不超过8个字符";
   return { name, url, grp, descr, icon, sort: Number.isFinite(+b.sort) ? +b.sort : 0 };
 }
 
@@ -126,7 +128,7 @@ export default {
 
     if (url.pathname === "/api/links" && req.method === "GET") {
       const { results } = await db.prepare(
-        "SELECT id,name,url,grp,descr,icon,sort FROM links ORDER BY grp,sort,id").all();
+        "SELECT id,name,url,grp,descr,icon,sort,clicks FROM links ORDER BY sort,id").all();
       return json({ links: results }, 200, { "Cache-Control": "public, max-age=60" });
     }
 
@@ -137,7 +139,8 @@ export default {
       if (fail && fail.until > Date.now()) return json({ error: "尝试太频繁，稍后再试" }, 429);
       const body = await req.json().catch(() => ({}));
       const pw = String(body.password || "");
-      const row = await db.prepare("SELECT v FROM settings WHERE k='admin_hash'").first();
+      await db.prepare('ALTER TABLE links ADD COLUMN clicks INTEGER NOT NULL DEFAULT 0').run().catch(()=>{});
+  const row = await db.prepare("SELECT v FROM settings WHERE k='admin_hash'").first();
       const ok = row && pw && (await sha256("nav-admin:" + pw)) === row.v;
       if (!ok) {
         const n = (fail ? fail.n : 0) + 1;
@@ -151,6 +154,13 @@ export default {
       await db.prepare("INSERT INTO sessions(token_hash,expires) VALUES(?,?)")
         .bind(await sha256(token), Date.now() + 7 * 24 * 3600 * 1000).run();
       return json({ token });
+    }
+
+
+    const cm = url.pathname.match(/^\/api\/links\/(\d+)\/click$/);
+    if (cm && req.method === "POST") {
+      await db.prepare("UPDATE links SET clicks=clicks+1 WHERE id=?").bind(+cm[1]).run();
+      return json({ ok: true });
     }
 
     // everything below needs admin session
@@ -176,6 +186,12 @@ export default {
     if (m && req.method === "DELETE") {
       await db.prepare("DELETE FROM links WHERE id=?").bind(+m[1]).run();
       return json({ ok: true });
+    }
+
+
+    if (url.pathname === "/api/export" && req.method === "GET") {
+      const { results } = await db.prepare("SELECT name,url,grp,descr,icon,sort,clicks FROM links ORDER BY sort,id").all();
+      return json({ exported_at: new Date().toISOString(), links: results });
     }
 
     if (url.pathname === "/api/password" && req.method === "POST") {
