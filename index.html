@@ -71,6 +71,10 @@ h2{margin:20px 2px 10px;font-size:13px}
 .desc{font-size:12px}
 }
 @media(max-width:360px){.grid{gap:9px}.card{padding:13px 11px;min-height:98px}#clock{font-size:46px}}
+
+body[data-theme="sunset"] .bg{background:radial-gradient(560px 420px at 18% 12%,rgba(251,191,36,.5),transparent 62%),radial-gradient(640px 480px at 85% 18%,rgba(244,63,94,.45),transparent 62%),radial-gradient(700px 520px at 50% 95%,rgba(124,58,237,.35),transparent 62%),linear-gradient(150deg,#2a0a2e,#7c2d12 50%,#831843)}
+body[data-theme="forest"] .bg{background:radial-gradient(560px 420px at 18% 12%,rgba(52,211,153,.45),transparent 62%),radial-gradient(640px 480px at 85% 18%,rgba(45,212,191,.35),transparent 62%),radial-gradient(700px 520px at 50% 95%,rgba(163,230,53,.25),transparent 62%),linear-gradient(150deg,#052e22,#064e3b 50%,#0b2b26)}
+body[data-theme="mono"] .bg{background:radial-gradient(560px 420px at 18% 12%,rgba(148,163,184,.35),transparent 62%),radial-gradient(700px 520px at 50% 95%,rgba(71,85,105,.4),transparent 62%),linear-gradient(150deg,#05070d,#111827 55%,#030712)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 .modal{position:fixed;inset:0;z-index:50;display:none;place-items:end center;background:rgba(4,8,24,.55);backdrop-filter:blur(8px)}
@@ -104,7 +108,7 @@ h2{margin:20px 2px 10px;font-size:13px}
 <input name="q" placeholder="搜索点什么…" autocomplete="off"><button type="submit">搜索</button></form>
 <input id="filter" placeholder="筛选链接…" style="width:100%;max-width:620px;display:block;margin:0 auto 6px;background:rgba(255,255,255,.09);border:1px solid var(--bd);border-radius:999px;color:var(--tx);padding:10px 18px;font-size:15px;outline:0">
 <div id="groups"></div>
-<div class="adminbar"><button id="adminBtn">管理员</button><button id="addBtn" style="display:none">＋ 添加链接</button><button id="pwBtn" style="display:none">改密码</button><button id="exportBtn" style="display:none">导出备份</button></div>
+<div class="adminbar"><button id="themeBtn">🎨 主题</button><button id="adminBtn">管理员</button><button id="addBtn" style="display:none">＋ 添加链接</button><button id="pwBtn" style="display:none">改密码</button><button id="exportBtn" style="display:none">导出备份</button></div>
 <footer>nav-page · Cloudflare 后端 · 每 2 分钟保活中</footer>
 <div id="probe" style="max-width:620px;margin:14px auto 0;padding:12px 16px;border-radius:16px;background:rgba(255,255,255,.08);border:1px solid var(--bd);backdrop-filter:blur(14px);font-size:12.5px;color:var(--sub);line-height:1.9;text-align:center">探针加载中…</div>
 </div>
@@ -128,6 +132,12 @@ function render(){
  const box=$('groups');box.textContent='';
  const kw=($('filter').value||'').trim().toLowerCase();
  const shown=kw?links.filter(l=>(l.name+l.descr+l.grp).toLowerCase().includes(kw)):links;
+ const top=[...shown].filter(l=>l.clicks>0).sort((a,b)=>b.clicks-a.clicks).slice(0,4);
+ if(top.length&&!kw){box.appendChild(el('h2',null,'⭐ 常用'));const tg=el('div','grid');
+  top.forEach((l,i)=>{const c=el('a','card');c.href='#';c.style.animationDelay=(0.05+i*0.045)+'s';
+   c.append(iconEl(l.icon,l.name),el('span','name',l.name),el('span','desc','访问 '+l.clicks+' 次'));
+   c.onclick=e=>{e.preventDefault();openDetail(l);};tilt(c);tg.appendChild(c);});
+  box.appendChild(tg);}
  const order=['我的服务','AI 工具','常用站点'];
  const groups=[...new Set(shown.map(l=>l.grp))].sort((a,b)=>(order.indexOf(a)+99*(order.indexOf(a)<0))-(order.indexOf(b)+99*(order.indexOf(b)<0)));
  groups.forEach(g=>{
