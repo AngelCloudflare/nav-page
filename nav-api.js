@@ -126,6 +126,14 @@ export default {
       }, 200, { "Cache-Control": "no-store" });
     }
 
+
+    if (url.pathname === "/api/settings" && req.method === "GET") {
+      const { results } = await db.prepare("SELECT k,v FROM settings WHERE k IN ('footer','title')").all();
+      const out = { footer: "nav-page · Cloudflare 后端 · 每 2 分钟保活中", title: "han 的导航" };
+      for (const r of results) out[r.k] = r.v;
+      return json(out, 200, { "Cache-Control": "public, max-age=60" });
+    }
+
     if (url.pathname === "/api/links" && req.method === "GET") {
       const { results } = await db.prepare(
         "SELECT id,name,url,grp,descr,icon,sort,clicks FROM links ORDER BY sort,id").all();
@@ -192,6 +200,18 @@ export default {
     if (url.pathname === "/api/export" && req.method === "GET") {
       const { results } = await db.prepare("SELECT name,url,grp,descr,icon,sort,clicks FROM links ORDER BY sort,id").all();
       return json({ exported_at: new Date().toISOString(), links: results });
+    }
+
+
+    if (url.pathname === "/api/settings" && req.method === "PUT") {
+      const body = await req.json().catch(() => ({}));
+      for (const k of ["footer", "title"]) {
+        if (typeof body[k] === "string") {
+          const v = body[k].trim().slice(0, 200);
+          await db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)").bind(k, v).run();
+        }
+      }
+      return json({ ok: true });
     }
 
     if (url.pathname === "/api/password" && req.method === "POST") {
