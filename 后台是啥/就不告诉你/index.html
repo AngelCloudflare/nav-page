@@ -48,7 +48,18 @@ a{color:#7dd3fc}
 <div id="panel">
 <div class="card">
 <h2>站点设置</h2>
+<div style="border:1px dashed rgba(255,255,255,.35);border-radius:16px;padding:16px;text-align:center;margin-bottom:14px;background:linear-gradient(150deg,rgba(56,189,248,.18),rgba(167,139,250,.18))">
+<div style="font-size:12px;color:rgba(226,235,255,.6);letter-spacing:2px">前台预览</div>
+<div id="pvTitle" style="font-size:20px;font-weight:600;letter-spacing:4px;margin-top:8px">han 的导航</div>
+<div id="pvSubtitle" style="font-size:13px;color:rgba(226,235,255,.75);margin-top:5px"></div>
+<div id="pvSearch" style="margin:14px auto 8px;max-width:420px;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:9px 16px;text-align:left;color:rgba(226,235,255,.7);font-size:14px">搜索点什么…</div>
+<div id="pvFilter" style="margin:0 auto;max-width:420px;border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:9px 16px;text-align:left;color:rgba(226,235,255,.55);font-size:14px">筛选链接…</div>
+<div id="pvFooter" style="font-size:12px;color:rgba(226,235,255,.65);margin-top:14px"></div>
+</div>
 <div class="field"><label>页面标题</label><input id="setTitle"></div>
+<div class="field"><label>副标题</label><input id="setSubtitle"></div>
+<div class="field"><label>搜索框提示</label><input id="setSearchPh"></div>
+<div class="field"><label>筛选框提示</label><input id="setFilterPh"></div>
 <div class="field"><label>页脚文字</label><input id="setFooter"></div>
 <div class="ok" id="setOk"></div>
 <div class="row"><button class="btn" id="saveSettings">保存设置</button></div>
@@ -106,7 +117,7 @@ function showPanel(){
 }
 async function loadSettings(){
  try{const d=await (await fetch(API+'/api/settings')).json();
-  $('setTitle').value=d.title||'';$('setFooter').value=d.footer||'';}catch(e){}
+  $('setTitle').value=d.title||'';$('setFooter').value=d.footer||'';$('setSubtitle').value=d.subtitle||'';$('setSearchPh').value=d.search_ph||'';$('setFilterPh').value=d.filter_ph||'';preview();}catch(e){}
 }
 async function loadList(){
  const d=await (await fetch(API+'/api/links')).json();
@@ -156,8 +167,8 @@ $('fFile').onchange=()=>{
  img.src=URL.createObjectURL(f);
 };
 $('saveSettings').onclick=async()=>{
- try{await api('/api/settings','PUT',{title:$('setTitle').value,footer:$('setFooter').value});
-  $('setOk').textContent='已保存，刷新导航页可见';}
+ try{await api('/api/settings','PUT',{title:$('setTitle').value,footer:$('setFooter').value,subtitle:$('setSubtitle').value,search_ph:$('setSearchPh').value,filter_ph:$('setFilterPh').value});
+  $('setOk').textContent='已保存，前台 20 秒内自动更新';}
  catch(e){$('setOk').textContent=e.message;}
 };
 $('changePw').onclick=async()=>{
@@ -180,6 +191,15 @@ $('loginBtn').onclick=async()=>{
   localStorage.setItem('nav_token',d.token);showPanel();
  }catch(e){$('loginErr').textContent=e.message;}
 };
+
+function preview(){
+ $('pvTitle').textContent=$('setTitle').value||'han 的导航';
+ $('pvSubtitle').textContent=$('setSubtitle').value||'';
+ $('pvSearch').textContent=$('setSearchPh').value||'搜索点什么…';
+ $('pvFilter').textContent=$('setFilterPh').value||'筛选链接…';
+ $('pvFooter').textContent=$('setFooter').value||'';
+}
+['setTitle','setSubtitle','setSearchPh','setFilterPh','setFooter'].forEach(i=>$(i).addEventListener('input',preview));
 if(localStorage.getItem('nav_token'))showPanel();
 </script>
 </body>
