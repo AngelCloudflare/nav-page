@@ -6,50 +6,78 @@
 <title>han 的导航</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--glass:rgba(255,255,255,.12);--glass2:rgba(255,255,255,.18);--bd:rgba(255,255,255,.25);--tx:#fff;--sub:rgba(255,255,255,.75)}
-body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:var(--tx);min-height:100vh;background:linear-gradient(135deg,#1a2a6c,#b21f1f 55%,#fdbb2d);background-attachment:fixed;overflow-x:hidden}
-.bg{position:fixed;inset:0;z-index:-1;background:radial-gradient(600px 400px at 15% 10%,rgba(255,255,255,.25),transparent 60%),radial-gradient(700px 500px at 85% 90%,rgba(0,0,0,.35),transparent 60%)}
-.wrap{max-width:1080px;margin:0 auto;padding:28px 18px 48px}
-header{text-align:center;margin:18px 0 26px}
-#clock{font-size:clamp(44px,9vw,76px);font-weight:200;letter-spacing:2px;text-shadow:0 4px 30px rgba(0,0,0,.35)}
+:root{--glass:rgba(255,255,255,.09);--bd:rgba(255,255,255,.22);--tx:#f4f7ff;--sub:rgba(226,235,255,.72)}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:var(--tx);min-height:100vh;overflow-x:hidden;background:#0b1026}
+.bg{position:fixed;inset:-20%;z-index:-2;background:
+ radial-gradient(560px 420px at 18% 12%,rgba(56,189,248,.45),transparent 62%),
+ radial-gradient(640px 480px at 85% 18%,rgba(167,139,250,.42),transparent 62%),
+ radial-gradient(700px 520px at 50% 95%,rgba(244,114,182,.30),transparent 62%),
+ linear-gradient(150deg,#0b1026 0%,#14204d 45%,#0d2b3e 100%);
+ animation:drift 26s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate3d(-1.5%,-1%,0) scale(1)}to{transform:translate3d(1.5%,1.5%,0) scale(1.06)}}
+.bg2{position:fixed;inset:0;z-index:-1;background:radial-gradient(900px 500px at 50% -10%,rgba(255,255,255,.14),transparent 60%)}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 18px 48px;perspective:1200px}
+header{text-align:center;margin:18px 0 22px;animation:rise .7s cubic-bezier(.2,.8,.25,1) both}
+#greet{color:var(--sub);font-size:14px;letter-spacing:3px}
+#clock{font-size:clamp(48px,9vw,80px);font-weight:200;letter-spacing:3px;line-height:1.05;text-shadow:0 6px 34px rgba(56,189,248,.45),0 2px 8px rgba(0,0,0,.5)}
 #date{color:var(--sub);margin-top:4px;font-size:15px}
-h1{font-size:20px;font-weight:600;margin-top:14px;letter-spacing:4px}
-.search{display:flex;gap:10px;max-width:620px;margin:22px auto 34px;background:var(--glass);border:1px solid var(--bd);border-radius:999px;padding:6px;backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);box-shadow:0 10px 40px rgba(0,0,0,.25)}
+h1{font-size:20px;font-weight:600;margin-top:12px;letter-spacing:5px}
+.search{display:flex;gap:10px;max-width:620px;margin:20px auto 30px;background:rgba(255,255,255,.10);border:1px solid var(--bd);border-radius:999px;padding:6px;backdrop-filter:blur(20px) saturate(170%);-webkit-backdrop-filter:blur(20px) saturate(170%);box-shadow:0 18px 44px rgba(2,6,23,.45),inset 0 1px 0 rgba(255,255,255,.35);animation:rise .7s .08s cubic-bezier(.2,.8,.25,1) both;transition:box-shadow .25s,transform .25s}
+.search:focus-within{transform:translateY(-2px);box-shadow:0 24px 54px rgba(2,6,23,.55),0 0 0 3px rgba(56,189,248,.35),inset 0 1px 0 rgba(255,255,255,.4)}
 .search input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--tx);font-size:16px;padding:10px 16px}
 .search input::placeholder{color:var(--sub)}
-.search button{border:0;cursor:pointer;background:rgba(255,255,255,.9);color:#222;font-weight:600;border-radius:999px;padding:10px 22px;font-size:15px}
-h2{font-size:14px;letter-spacing:3px;color:var(--sub);margin:26px 4px 12px;font-weight:600}
+.search button{border:0;cursor:pointer;background:linear-gradient(135deg,#38bdf8,#818cf8);color:#fff;font-weight:700;border-radius:999px;padding:10px 24px;font-size:15px;box-shadow:0 8px 20px rgba(56,130,246,.45),inset 0 1px 0 rgba(255,255,255,.5);transition:transform .15s}
+.search button:active{transform:scale(.94)}
+h2{font-size:14px;letter-spacing:3px;color:var(--sub);margin:26px 4px 12px;font-weight:600;display:flex;align-items:center;gap:10px}
+h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(255,255,255,.35),transparent)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
-.card{display:flex;flex-direction:column;gap:8px;padding:18px 16px;border-radius:20px;background:var(--glass);border:1px solid var(--bd);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);color:var(--tx);text-decoration:none;box-shadow:0 8px 32px rgba(0,0,0,.18);transition:transform .18s,background .18s}
-.card:hover{transform:translateY(-3px);background:var(--glass2)}
-.card:active{transform:scale(.97)}
-.ico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:21px;font-weight:700;background:rgba(255,255,255,.22);border:1px solid var(--bd)}
-.name{font-size:16px;font-weight:600}
-.desc{font-size:12.5px;color:var(--sub);line-height:1.45}
+.card{position:relative;display:flex;flex-direction:column;gap:8px;padding:18px 16px;border-radius:20px;overflow:hidden;
+ background:linear-gradient(150deg,rgba(255,255,255,.16),rgba(255,255,255,.05) 55%,rgba(255,255,255,.02));
+ border:1px solid var(--bd);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);
+ color:var(--tx);text-decoration:none;transform-style:preserve-3d;will-change:transform;
+ box-shadow:0 14px 34px rgba(2,6,23,.42),0 3px 10px rgba(2,6,23,.35),inset 0 1px 0 rgba(255,255,255,.38),inset 0 -14px 24px rgba(0,0,0,.18);
+ transition:box-shadow .25s,background .25s;animation:rise .65s cubic-bezier(.2,.8,.25,1) both}
+.card::before{content:"";position:absolute;inset:0;background:radial-gradient(320px 200px at var(--mx,50%) var(--my,0%),rgba(255,255,255,.28),transparent 60%);opacity:0;transition:opacity .25s;pointer-events:none}
+.card:hover::before,.card.touch::before{opacity:1}
+.card:hover{box-shadow:0 26px 52px rgba(2,6,23,.55),0 8px 18px rgba(2,6,23,.4),inset 0 1px 0 rgba(255,255,255,.5),inset 0 -14px 24px rgba(0,0,0,.15)}
+.card:active{transform:scale(.96)!important}
+.ico{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-size:21px;font-weight:700;color:#fff;transform:translateZ(28px);
+ box-shadow:0 10px 20px rgba(2,6,23,.45),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -6px 10px rgba(0,0,0,.22)}
+.grid .card:nth-child(6n+1) .ico{background:linear-gradient(140deg,#38bdf8,#2563eb)}
+.grid .card:nth-child(6n+2) .ico{background:linear-gradient(140deg,#a78bfa,#7c3aed)}
+.grid .card:nth-child(6n+3) .ico{background:linear-gradient(140deg,#34d399,#059669)}
+.grid .card:nth-child(6n+4) .ico{background:linear-gradient(140deg,#fbbf24,#f97316)}
+.grid .card:nth-child(6n+5) .ico{background:linear-gradient(140deg,#f472b6,#db2777)}
+.grid .card:nth-child(6n+6) .ico{background:linear-gradient(140deg,#22d3ee,#0891b2)}
+.name{font-size:16px;font-weight:600;transform:translateZ(20px)}
+.desc{font-size:12.5px;color:var(--sub);line-height:1.45;transform:translateZ(14px)}
 footer{text-align:center;color:var(--sub);font-size:12.5px;margin-top:40px}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:768px){
 .wrap{max-width:100%;padding:14px 14px 36px}
-header{margin:8px 0 14px}
-#clock{font-size:52px}
+header{margin:8px 0 12px}
+#clock{font-size:54px}
 #date{font-size:13px}
 h1{font-size:16px;margin-top:8px}
-.search{margin:14px 0 8px;padding:5px}
+.search{margin:14px 0 6px;padding:5px}
 .search input{font-size:16px;padding:9px 12px}
 .search button{padding:9px 18px}
 h2{margin:20px 2px 10px;font-size:13px}
 .grid{grid-template-columns:repeat(2,1fr);gap:11px}
-.card{padding:16px 14px;border-radius:18px;min-height:104px}
+.card{padding:16px 14px;border-radius:18px;min-height:106px}
 .ico{width:40px;height:40px;font-size:19px}
 .name{font-size:15px;word-break:break-all}
 .desc{font-size:12px}
 }
-@media(max-width:360px){.grid{grid-template-columns:1fr 1fr;gap:9px}.card{padding:13px 11px;min-height:96px}#clock{font-size:44px}}
+@media(max-width:360px){.grid{gap:9px}.card{padding:13px 11px;min-height:98px}#clock{font-size:46px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="bg"></div>
+<div class="bg"></div><div class="bg2"></div>
 <div class="wrap">
 <header>
+<div id="greet"></div>
 <div id="clock">--:--</div>
 <div id="date"></div>
 <h1>han 的导航</h1>
@@ -93,6 +121,19 @@ document.getElementById('clock').textContent=p(d.getHours())+':'+p(d.getMinutes(
 var w='日一二三四五六'[d.getDay()];
 document.getElementById('date').textContent=d.getFullYear()+' 年 '+(d.getMonth()+1)+' 月 '+d.getDate()+' 日 · 星期'+w;}
 tick();setInterval(tick,10000);
+var h=new Date().getHours();document.getElementById('greet').textContent=h<6?'夜深了':h<11?'早上好':h<14?'中午好':h<18?'下午好':'晚上好';
+
+// 3D tilt + glow follow
+document.querySelectorAll('.card').forEach(function(c,i){
+ c.style.animationDelay=(0.05+i*0.045)+'s';
+ function move(e){var r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+  c.style.setProperty('--mx',(x*100)+'%');c.style.setProperty('--my',(y*100)+'%');
+  c.style.transform='rotateX('+((0.5-y)*12)+'deg) rotateY('+((x-0.5)*14)+'deg) translateY(-5px)';}
+ c.addEventListener('pointermove',move);
+ c.addEventListener('pointerdown',function(e){c.classList.add('touch');move(e);});
+ function reset(){c.classList.remove('touch');c.style.transform='';}
+ c.addEventListener('pointerleave',reset);c.addEventListener('pointerup',reset);c.addEventListener('pointercancel',reset);
+});
 </script>
 </body>
 </html>
