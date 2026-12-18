@@ -108,6 +108,14 @@ body[data-theme="grape"] .bg{background:radial-gradient(560px 420px at 18% 12%,r
 </style>
 </head>
 <body>
+<script>
+(function(){var T=['','sunset','forest','mono','sakura','galaxy','ocean','lava','aurora','grape'];
+var last=localStorage.getItem('nav_theme')||'';
+var pool=T.filter(function(t){return t!==last;});
+var next=pool[Math.floor(Math.random()*pool.length)];
+localStorage.setItem('nav_theme',next);
+if(next)document.body.dataset.theme=next;})();
+</script>
 <div class="bg"></div><div class="bg2"></div>
 <div class="wrap">
 <header><div id="greet"></div><div id="clock">--:--</div><div id="date"></div><h1 id="title">han 的导航</h1><div id="subtitle" style="color:var(--sub);font-size:13px;letter-spacing:2px;margin-top:6px"></div></header>
