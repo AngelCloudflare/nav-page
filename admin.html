@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>导航后台管理</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:#f4f7ff;min-height:100vh;background:linear-gradient(150deg,#0b1026,#14204d 55%,#0d2b3e);padding:18px 14px 48px}
+.wrap{max-width:760px;margin:0 auto}
+h1{font-size:22px;letter-spacing:2px;margin:8px 0 4px}
+.sub{color:rgba(226,235,255,.7);font-size:13px;margin-bottom:18px}
+.card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:18px;padding:16px;margin-bottom:14px;backdrop-filter:blur(14px)}
+h2{font-size:15px;letter-spacing:2px;margin-bottom:12px}
+.field{margin:10px 0}.field label{display:block;font-size:13px;color:rgba(226,235,255,.75);margin-bottom:5px}
+input,textarea{width:100%;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.22);border-radius:12px;color:#fff;padding:11px 13px;font-size:15px;outline:0}
+textarea{min-height:76px;resize:vertical}
+.btn{border:0;cursor:pointer;border-radius:999px;padding:11px 20px;font-size:14px;font-weight:700;color:#fff;background:linear-gradient(135deg,#38bdf8,#818cf8)}
+.btn.ghost{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22)}
+.btn.danger{background:linear-gradient(135deg,#f87171,#dc2626)}
+.btn.sm{padding:7px 14px;font-size:13px}
+.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.err{color:#fca5a5;font-size:13px;min-height:18px;margin-top:8px}
+.ok{color:#6ee7b7;font-size:13px;min-height:18px;margin-top:8px}
+.item{display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid rgba(255,255,255,.1)}
+.item:last-child{border-bottom:0}
+.ico{width:40px;height:40px;flex:none;border-radius:11px;display:grid;place-items:center;font-weight:700;background:linear-gradient(140deg,#38bdf8,#2563eb);overflow:hidden}
+.ico img{width:100%;height:100%;object-fit:cover}
+.meta{flex:1;min-width:0}.meta b{display:block;font-size:15px}
+.meta span{font-size:12px;color:rgba(226,235,255,.65);word-break:break-all}
+a{color:#7dd3fc}
+#panel{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>导航后台管理</h1>
+<div class="sub"><a href="/">← 返回导航页</a></div>
+
+<div class="card" id="loginCard">
+<h2>管理员登录</h2>
+<div class="field"><label>密码</label><input id="pw" type="password" autocomplete="current-password"></div>
+<div class="err" id="loginErr"></div>
+<div class="row"><button class="btn" id="loginBtn">登录</button></div>
+</div>
+
+<div id="panel">
+<div class="card">
+<h2>站点设置</h2>
+<div class="field"><label>页面标题</label><input id="setTitle"></div>
+<div class="field"><label>页脚文字</label><input id="setFooter"></div>
+<div class="ok" id="setOk"></div>
+<div class="row"><button class="btn" id="saveSettings">保存设置</button></div>
+</div>
+
+<div class="card">
+<h2 id="formTitle">添加链接</h2>
+<div class="field"><label>名称</label><input id="fName"></div>
+<div class="field"><label>链接 https://…</label><input id="fUrl"></div>
+<div class="field"><label>分组</label><input id="fGrp" value="常用站点"></div>
+<div class="field"><label>图标（图片地址或 1-2 个字）</label><input id="fIcon"></div>
+<div class="field"><label>简介</label><textarea id="fDescr"></textarea></div>
+<input type="file" id="fFile" accept="image/*" style="display:none">
+<div class="err" id="formErr"></div>
+<div class="row">
+<button class="btn" id="saveLink">保存链接</button>
+<button class="btn ghost" id="uploadIcon">上传图标图</button>
+<button class="btn ghost" id="cancelEdit" style="display:none">取消编辑</button>
+</div>
+</div>
+
+<div class="card">
+<h2>全部链接</h2>
+<div id="list"></div>
+</div>
+
+<div class="card">
+<h2>账号与备份</h2>
+<div class="field"><label>新密码（至少 10 位）</label><input id="newPw" type="password" autocomplete="new-password"></div>
+<div class="err" id="pwErr"></div>
+<div class="row">
+<button class="btn" id="changePw">修改密码</button>
+<button class="btn ghost" id="exportBtn">导出备份</button>
+<button class="btn ghost" id="logoutBtn">退出登录</button>
+</div>
+</div>
+</div>
+</div>
+<script>
+const API='https://nav-api.angella.workers.dev';
+const $=id=>document.getElementById(id);
+let editing=null;
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;};
+async function api(path,method,body){
+ const r=await fetch(API+path,{method,headers:{'Content-Type':'application/json',
+  'Authorization':'Bearer '+(localStorage.getItem('nav_token')||'')},
+  body:body?JSON.stringify(body):undefined});
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error(d.error||'请求失败');
+ return d;
+}
+function showPanel(){
+ $('loginCard').style.display='none';$('panel').style.display='block';
+ loadSettings();loadList();
+}
+async function loadSettings(){
+ try{const d=await (await fetch(API+'/api/settings')).json();
+  $('setTitle').value=d.title||'';$('setFooter').value=d.footer||'';}catch(e){}
+}
+async function loadList(){
+ const d=await (await fetch(API+'/api/links')).json();
+ const box=$('list');box.textContent='';
+ (d.links||[]).forEach(l=>{
+  const it=el('div','item');
+  const ico=el('span','ico');
+  if(l.icon&&/^(https:|data:)/.test(l.icon)){const img=document.createElement('img');img.src=l.icon;ico.appendChild(img);}
+  else ico.textContent=l.icon||l.name.slice(0,1);
+  const meta=el('div','meta');
+  meta.append(el('b',null,l.name+' · '+l.grp),el('span',null,l.url+' · 访问 '+(l.clicks||0)+' 次'));
+  const ed=el('button','btn ghost sm','编辑');ed.onclick=()=>startEdit(l);
+  const del=el('button','btn danger sm','删除');
+  del.onclick=async()=>{if(confirm('删除「'+l.name+'」？')){await api('/api/links/'+l.id,'DELETE');loadList();}};
+  it.append(ico,meta,ed,del);box.appendChild(it);
+ });
+}
+function startEdit(l){
+ editing=l;$('formTitle').textContent='编辑链接：'+l.name;
+ $('fName').value=l.name;$('fUrl').value=l.url;$('fGrp').value=l.grp;
+ $('fIcon').value=l.icon||'';$('fDescr').value=l.descr||'';
+ $('cancelEdit').style.display='';window.scrollTo({top:0,behavior:'smooth'});
+}
+function resetForm(){
+ editing=null;$('formTitle').textContent='添加链接';
+ ['fName','fUrl','fIcon','fDescr'].forEach(i=>$(i).value='');$('fGrp').value='常用站点';
+ $('cancelEdit').style.display='none';$('formErr').textContent='';
+}
+$('cancelEdit').onclick=resetForm;
+$('saveLink').onclick=async()=>{
+ try{
+  const body={name:$('fName').value,url:$('fUrl').value,grp:$('fGrp').value,
+   icon:$('fIcon').value,descr:$('fDescr').value,sort:editing?editing.sort:99};
+  if(editing)await api('/api/links/'+editing.id,'PUT',body);
+  else await api('/api/links','POST',body);
+  resetForm();loadList();
+ }catch(e){$('formErr').textContent=e.message;}
+};
+$('uploadIcon').onclick=()=>$('fFile').click();
+$('fFile').onchange=()=>{
+ const f=$('fFile').files[0];if(!f)return;const img=new Image();
+ img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=96;
+  const m=Math.min(img.width,img.height);
+  c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,96,96);
+  $('fIcon').value=c.toDataURL('image/png');URL.revokeObjectURL(img.src);
+  $('formErr').textContent='图标已选，保存链接后生效';};
+ img.src=URL.createObjectURL(f);
+};
+$('saveSettings').onclick=async()=>{
+ try{await api('/api/settings','PUT',{title:$('setTitle').value,footer:$('setFooter').value});
+  $('setOk').textContent='已保存，刷新导航页可见';}
+ catch(e){$('setOk').textContent=e.message;}
+};
+$('changePw').onclick=async()=>{
+ try{await api('/api/password','POST',{new_password:$('newPw').value});
+  localStorage.removeItem('nav_token');alert('密码已改，请用新密码重新登录');location.reload();}
+ catch(e){$('pwErr').textContent=e.message;}
+};
+$('exportBtn').onclick=async()=>{
+ const d=await api('/api/export','GET');
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}));
+ a.download='nav-backup.json';a.click();
+};
+$('logoutBtn').onclick=()=>{localStorage.removeItem('nav_token');location.reload();};
+$('loginBtn').onclick=async()=>{
+ try{
+  const r=await fetch(API+'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({password:$('pw').value})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||'登录失败');
+  localStorage.setItem('nav_token',d.token);showPanel();
+ }catch(e){$('loginErr').textContent=e.message;}
+};
+if(localStorage.getItem('nav_token'))showPanel();
+</script>
+</body>
+</html>
