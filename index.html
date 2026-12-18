@@ -252,9 +252,9 @@ async function loadSettings(){try{const d=await (await fetch(API+'/api/settings?
  if(d.subtitle!=null)$('subtitle').textContent=d.subtitle;
  if(d.search_ph)$('searchInput').placeholder=d.search_ph;
  if(d.filter_ph)$('filter').placeholder=d.filter_ph;}catch(e){}}
-loadSettings();setInterval(loadSettings,20000);setInterval(load,20000);
+loadSettings();setInterval(()=>{if(!document.hidden){load();loadSettings();}},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){load();loadSettings();}});
-probe();setInterval(probe,30000);
+probe();setInterval(()=>{if(!document.hidden)probe();},60000);
 </script>
 </body>
 </html>
