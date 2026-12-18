@@ -103,13 +103,13 @@ body[data-theme="mono"] .bg{background:radial-gradient(560px 420px at 18% 12%,rg
 <body>
 <div class="bg"></div><div class="bg2"></div>
 <div class="wrap">
-<header><div id="greet"></div><div id="clock">--:--</div><div id="date"></div><h1>han 的导航</h1></header>
+<header><div id="greet"></div><div id="clock">--:--</div><div id="date"></div><h1 id="title">han 的导航</h1></header>
 <form class="search" action="https://www.google.com/search" method="get" target="_blank" rel="noopener">
 <input name="q" placeholder="搜索点什么…" autocomplete="off"><button type="submit">搜索</button></form>
 <input id="filter" placeholder="筛选链接…" style="width:100%;max-width:620px;display:block;margin:0 auto 6px;background:rgba(255,255,255,.09);border:1px solid var(--bd);border-radius:999px;color:var(--tx);padding:10px 18px;font-size:15px;outline:0">
 <div id="groups"></div>
-<div class="adminbar"><button id="themeBtn">🎨 主题</button><button id="adminBtn">管理员</button><button id="addBtn" style="display:none">＋ 添加链接</button><button id="pwBtn" style="display:none">改密码</button><button id="exportBtn" style="display:none">导出备份</button></div>
-<footer>nav-page · Cloudflare 后端 · 每 2 分钟保活中</footer>
+<div class="adminbar"><button id="themeBtn">🎨 主题</button><a href="/admin.html" style="color:var(--sub);font-size:13px;letter-spacing:2px;text-decoration:none">管理入口</a></div>
+<footer id="footer">nav-page · Cloudflare 后端 · 每 2 分钟保活中</footer>
 <div id="probe" style="max-width:620px;margin:14px auto 0;padding:12px 16px;border-radius:16px;background:rgba(255,255,255,.08);border:1px solid var(--bd);backdrop-filter:blur(14px);font-size:12.5px;color:var(--sub);line-height:1.9;text-align:center">探针加载中…</div>
 </div>
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
@@ -151,9 +151,7 @@ function render(){
   });
   box.appendChild(grid);
  });
- $('addBtn').style.display=admin?'':'none';$('pwBtn').style.display=admin?'':'none';$('exportBtn').style.display=admin?'':'none';
- $('adminBtn').textContent=admin?'退出管理员':'管理员';
-}
+ }
 function tilt(c){
  function move(e){var r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
   c.style.setProperty('--mx',(x*100)+'%');c.style.setProperty('--my',(y*100)+'%');
@@ -178,11 +176,6 @@ function openDetail(l){
  const go=el('button','btn','访问 →');go.onclick=()=>{fetch(API+'/api/links/'+l.id+'/click',{method:'POST'}).catch(()=>{});window.open(l.url,'_blank','noopener');};
  const close=el('button','btn ghost','关闭');close.onclick=closeModal;
  row.append(go,close);
- if(admin){
-  const ed=el('button','btn ghost','编辑');ed.onclick=()=>openEdit(l);
-  const del=el('button','btn danger','删除');del.onclick=async()=>{if(confirm('删除「'+l.name+'」？')){await api('/api/links/'+l.id,'DELETE');closeModal();load();}};
-  row.append(ed,del);
- }
  s.appendChild(row);openModal();
 }
 async function api(path,method,body){
@@ -220,21 +213,6 @@ function openEdit(l){
   img.src=URL.createObjectURL(f);};
  row.append(save,up,cancel);s.append(f1,f2,f3,f4,f5,file,err,row);openModal();
 }
-$('addBtn').onclick=()=>openEdit(null);
-$('adminBtn').onclick=()=>{
- if(admin){localStorage.removeItem('nav_token');admin=false;render();return;}
- const s=$('sheet');s.textContent='';s.appendChild(el('h3',null,'管理员登录'));
- const [f,pw]=field('密码','');pw.type='password';
- const err=el('div','err');const row=el('div','btnrow');
- const login=el('button','btn','登录');
- login.onclick=async()=>{try{
-   const r=await fetch(API+'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw.value})});
-   const d=await r.json();if(!r.ok)throw new Error(d.error||'登录失败');
-   localStorage.setItem('nav_token',d.token);admin=true;closeModal();render();
-  }catch(e){err.textContent=e.message;}};
- const cancel=el('button','btn ghost','取消');cancel.onclick=closeModal;
- row.append(login,cancel);s.append(f,err,row);openModal();
-};
 load();
 
 async function probe(){
