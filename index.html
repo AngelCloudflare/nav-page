@@ -27,7 +27,23 @@ h2{font-size:14px;letter-spacing:3px;color:var(--sub);margin:26px 4px 12px;font-
 .name{font-size:16px;font-weight:600}
 .desc{font-size:12.5px;color:var(--sub);line-height:1.45}
 footer{text-align:center;color:var(--sub);font-size:12.5px;margin-top:40px}
-@media(max-width:520px){.grid{grid-template-columns:repeat(2,1fr);gap:11px}.card{padding:15px 13px}.wrap{padding:20px 14px 40px}}
+@media(max-width:768px){
+.wrap{max-width:100%;padding:14px 14px 36px}
+header{margin:8px 0 14px}
+#clock{font-size:52px}
+#date{font-size:13px}
+h1{font-size:16px;margin-top:8px}
+.search{margin:14px 0 8px;padding:5px}
+.search input{font-size:16px;padding:9px 12px}
+.search button{padding:9px 18px}
+h2{margin:20px 2px 10px;font-size:13px}
+.grid{grid-template-columns:repeat(2,1fr);gap:11px}
+.card{padding:16px 14px;border-radius:18px;min-height:104px}
+.ico{width:40px;height:40px;font-size:19px}
+.name{font-size:15px;word-break:break-all}
+.desc{font-size:12px}
+}
+@media(max-width:360px){.grid{grid-template-columns:1fr 1fr;gap:9px}.card{padding:13px 11px;min-height:96px}#clock{font-size:44px}}
 </style>
 </head>
 <body>
