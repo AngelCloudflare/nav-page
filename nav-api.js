@@ -128,8 +128,8 @@ export default {
 
 
     if (url.pathname === "/api/settings" && req.method === "GET") {
-      const { results } = await db.prepare("SELECT k,v FROM settings WHERE k IN ('footer','title')").all();
-      const out = { footer: "nav-page · Cloudflare 后端 · 每 2 分钟保活中", title: "han 的导航" };
+      const { results } = await db.prepare("SELECT k,v FROM settings WHERE k IN ('footer','title','subtitle','search_ph','filter_ph')").all();
+      const out = { footer: "nav-page · Cloudflare 后端 · 每 2 分钟保活中", title: "han 的导航", subtitle: "", search_ph: "搜索点什么…", filter_ph: "筛选链接…" };
       for (const r of results) out[r.k] = r.v;
       return json(out, 200, { "Cache-Control": "public, max-age=60" });
     }
@@ -205,7 +205,7 @@ export default {
 
     if (url.pathname === "/api/settings" && req.method === "PUT") {
       const body = await req.json().catch(() => ({}));
-      for (const k of ["footer", "title"]) {
+      for (const k of ["footer", "title", "subtitle", "search_ph", "filter_ph"]) {
         if (typeof body[k] === "string") {
           const v = body[k].trim().slice(0, 200);
           await db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)").bind(k, v).run();
