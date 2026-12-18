@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src https: data:; connect-src https://nav-api.angella.workers.dev; form-action https://www.google.com; base-uri 'none'">
 <title>han 的导航</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -71,69 +72,166 @@ h2{margin:20px 2px 10px;font-size:13px}
 }
 @media(max-width:360px){.grid{gap:9px}.card{padding:13px 11px;min-height:98px}#clock{font-size:46px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.modal{position:fixed;inset:0;z-index:50;display:none;place-items:end center;background:rgba(4,8,24,.55);backdrop-filter:blur(8px)}
+.modal.open{display:grid}
+.sheet{width:min(560px,100%);max-height:88vh;overflow:auto;border-radius:24px 24px 0 0;padding:22px;background:linear-gradient(160deg,rgba(30,41,82,.92),rgba(13,20,45,.95));border:1px solid var(--bd);box-shadow:0 -18px 60px rgba(0,0,0,.5);animation:up .3s cubic-bezier(.2,.8,.25,1)}
+@media(min-width:640px){.modal{place-items:center}.sheet{border-radius:24px}}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.sheet .ico{margin-bottom:12px}
+.sheet h3{font-size:22px;margin-bottom:6px;word-break:break-all}
+.sheet .url{color:#7dd3fc;font-size:13px;word-break:break-all}
+.sheet .intro{color:var(--sub);line-height:1.65;margin:14px 0 20px;white-space:pre-wrap}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap}
+.btn{border:0;cursor:pointer;border-radius:999px;padding:12px 22px;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(135deg,#38bdf8,#818cf8);box-shadow:0 10px 24px rgba(56,130,246,.4)}
+.btn.ghost{background:rgba(255,255,255,.12);border:1px solid var(--bd);box-shadow:none}
+.btn.danger{background:linear-gradient(135deg,#f87171,#dc2626)}
+.btn:active{transform:scale(.96)}
+.field{margin:10px 0}.field label{display:block;font-size:13px;color:var(--sub);margin-bottom:5px}
+.field input,.field textarea{width:100%;background:rgba(255,255,255,.09);border:1px solid var(--bd);border-radius:12px;color:var(--tx);padding:11px 13px;font-size:15px;outline:0}
+.field textarea{min-height:84px;resize:vertical}
+.adminbar{display:flex;justify-content:center;gap:10px;margin-top:26px}
+.adminbar button{background:none;border:0;color:var(--sub);font-size:13px;cursor:pointer;letter-spacing:2px}
+.ico img{width:100%;height:100%;object-fit:cover;border-radius:13px}
+.err{color:#fca5a5;font-size:13px;min-height:18px;margin-top:8px}
 </style>
 </head>
 <body>
 <div class="bg"></div><div class="bg2"></div>
 <div class="wrap">
-<header>
-<div id="greet"></div>
-<div id="clock">--:--</div>
-<div id="date"></div>
-<h1>han 的导航</h1>
-</header>
-<form class="search" action="https://www.google.com/search" method="get" target="_blank">
-<input name="q" placeholder="搜索点什么…" autocomplete="off">
-<button type="submit">搜索</button>
-</form>
-
-<h2>我的服务</h2>
-<div class="grid">
-<a class="card" href="https://dashboard.render.com" target="_blank"><span class="ico">R</span><span class="name">Render</span><span class="desc">免费主机控制台</span></a>
-<a class="card" href="https://github.com/AngelCloudflare/SimpleShellMobile" target="_blank"><span class="ico">G</span><span class="name">SimpleShellMobile</span><span class="desc">GitHub 仓库</span></a>
-<a class="card" href="https://linux.do" target="_blank"><span class="ico">L</span><span class="name">LINUX DO</span><span class="desc">社区 · LDC 积分</span></a>
-<a class="card" href="https://credit.linux.do" target="_blank"><span class="ico">¥</span><span class="name">LDC 积分站</span><span class="desc">查余额和收入</span></a>
-<a class="card" href="https://muse.ai" target="_blank"><span class="ico">可</span><span class="name">Muse · 可可</span><span class="desc">和可可聊天</span></a>
-<a class="card" href="https://mail.google.com" target="_blank"><span class="ico">✉</span><span class="name">Gmail</span><span class="desc">邮箱</span></a>
+<header><div id="greet"></div><div id="clock">--:--</div><div id="date"></div><h1>han 的导航</h1></header>
+<form class="search" action="https://www.google.com/search" method="get" target="_blank" rel="noopener">
+<input name="q" placeholder="搜索点什么…" autocomplete="off"><button type="submit">搜索</button></form>
+<div id="groups"></div>
+<div class="adminbar"><button id="adminBtn">管理员</button><button id="addBtn" style="display:none">＋ 添加链接</button></div>
+<footer>nav-page · Cloudflare 后端 · 每 2 分钟保活中</footer>
+<div id="probe" style="max-width:620px;margin:14px auto 0;padding:12px 16px;border-radius:16px;background:rgba(255,255,255,.08);border:1px solid var(--bd);backdrop-filter:blur(14px);font-size:12.5px;color:var(--sub);line-height:1.9;text-align:center">探针加载中…</div>
 </div>
-
-<h2>AI 工具</h2>
-<div class="grid">
-<a class="card" href="https://aistudio.google.com" target="_blank"><span class="ico">✦</span><span class="name">AI Studio</span><span class="desc">Gemini API Key</span></a>
-<a class="card" href="https://fish.audio" target="_blank"><span class="ico">♪</span><span class="name">Fish Audio</span><span class="desc">语音合成</span></a>
-<a class="card" href="https://chat.deepseek.com" target="_blank"><span class="ico">D</span><span class="name">DeepSeek</span><span class="desc">深度求索</span></a>
-<a class="card" href="https://www.doubao.com" target="_blank"><span class="ico">豆</span><span class="name">豆包</span><span class="desc">字节 AI</span></a>
-</div>
-
-<h2>常用站点</h2>
-<div class="grid">
-<a class="card" href="https://www.bilibili.com" target="_blank"><span class="ico">B</span><span class="name">哔哩哔哩</span><span class="desc">看视频</span></a>
-<a class="card" href="https://www.youtube.com" target="_blank"><span class="ico">▶</span><span class="name">YouTube</span><span class="desc">视频</span></a>
-<a class="card" href="https://www.douyin.com" target="_blank"><span class="ico">抖</span><span class="name">抖音</span><span class="desc">短视频</span></a>
-<a class="card" href="https://ippure.com" target="_blank"><span class="ico">IP</span><span class="name">IPPure</span><span class="desc">IP 纯净度检测</span></a>
-</div>
-
-<footer>keepalive · Render 免费服务 · 每 10 分钟心跳保活中</footer>
-</div>
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
 <script>
-function tick(){var d=new Date(),p=function(n){return String(n).padStart(2,'0')};
-document.getElementById('clock').textContent=p(d.getHours())+':'+p(d.getMinutes());
-var w='日一二三四五六'[d.getDay()];
-document.getElementById('date').textContent=d.getFullYear()+' 年 '+(d.getMonth()+1)+' 月 '+d.getDate()+' 日 · 星期'+w;}
+const API='https://nav-api.angella.workers.dev';
+let links=[],admin=!!localStorage.getItem('nav_token');
+const $=id=>document.getElementById(id);
+function tick(){var d=new Date(),p=n=>String(n).padStart(2,'0');
+$('clock').textContent=p(d.getHours())+':'+p(d.getMinutes());
+$('date').textContent=d.getFullYear()+' 年 '+(d.getMonth()+1)+' 月 '+d.getDate()+' 日 · 星期'+'日一二三四五六'[d.getDay()];
+var h=d.getHours();$('greet').textContent=h<6?'夜深了':h<11?'早上好':h<14?'中午好':h<18?'下午好':'晚上好';}
 tick();setInterval(tick,10000);
-var h=new Date().getHours();document.getElementById('greet').textContent=h<6?'夜深了':h<11?'早上好':h<14?'中午好':h<18?'下午好':'晚上好';
-
-// 3D tilt + glow follow
-document.querySelectorAll('.card').forEach(function(c,i){
- c.style.animationDelay=(0.05+i*0.045)+'s';
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+function iconEl(icon,name){
+ const s=el('span','ico');
+ if(icon&&/^https:\/\//.test(icon)){const img=document.createElement('img');img.src=icon;img.alt='';img.loading='lazy';img.onerror=()=>{s.textContent=(name||'?').slice(0,1);};s.appendChild(img);}
+ else s.textContent=icon||(name||'?').slice(0,1);
+ return s;}
+function render(){
+ const box=$('groups');box.textContent='';
+ const groups=[...new Set(links.map(l=>l.grp))];
+ groups.forEach(g=>{
+  box.appendChild(el('h2',null,g));
+  const grid=el('div','grid');
+  links.filter(l=>l.grp===g).forEach((l,i)=>{
+   const c=el('a','card');c.href='#';c.style.animationDelay=(0.05+i*0.045)+'s';
+   c.append(iconEl(l.icon,l.name),el('span','name',l.name),el('span','desc',l.descr));
+   c.onclick=e=>{e.preventDefault();openDetail(l);};
+   tilt(c);grid.appendChild(c);
+  });
+  box.appendChild(grid);
+ });
+ $('addBtn').style.display=admin?'':'none';
+ $('adminBtn').textContent=admin?'退出管理员':'管理员';
+}
+function tilt(c){
  function move(e){var r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
   c.style.setProperty('--mx',(x*100)+'%');c.style.setProperty('--my',(y*100)+'%');
   c.style.transform='rotateX('+((0.5-y)*12)+'deg) rotateY('+((x-0.5)*14)+'deg) translateY(-5px)';}
  c.addEventListener('pointermove',move);
- c.addEventListener('pointerdown',function(e){c.classList.add('touch');move(e);});
- function reset(){c.classList.remove('touch');c.style.transform='';}
+ c.addEventListener('pointerdown',e=>{c.classList.add('touch');move(e);});
+ const reset=()=>{c.classList.remove('touch');c.style.transform='';};
  c.addEventListener('pointerleave',reset);c.addEventListener('pointerup',reset);c.addEventListener('pointercancel',reset);
-});
+}
+async function load(){
+ try{const r=await fetch(API+'/api/links');const d=await r.json();links=d.links||[];}
+ catch(e){links=[];}
+ render();
+}
+function openModal(){$('modal').classList.add('open');}
+function closeModal(){$('modal').classList.remove('open');}
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
+function openDetail(l){
+ const s=$('sheet');s.textContent='';
+ s.append(iconEl(l.icon,l.name),el('h3',null,l.name),el('div','url',l.url),el('p','intro',l.descr||'暂无简介'));
+ const row=el('div','btnrow');
+ const go=el('button','btn','访问 →');go.onclick=()=>window.open(l.url,'_blank','noopener');
+ const close=el('button','btn ghost','关闭');close.onclick=closeModal;
+ row.append(go,close);
+ if(admin){
+  const ed=el('button','btn ghost','编辑');ed.onclick=()=>openEdit(l);
+  const del=el('button','btn danger','删除');del.onclick=async()=>{if(confirm('删除「'+l.name+'」？')){await api('/api/links/'+l.id,'DELETE');closeModal();load();}};
+  row.append(ed,del);
+ }
+ s.appendChild(row);openModal();
+}
+async function api(path,method,body){
+ const r=await fetch(API+path,{method,headers:{'Content-Type':'application/json','Authorization':'Bearer '+(localStorage.getItem('nav_token')||'')},
+  body:body?JSON.stringify(body):undefined});
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error(d.error||'请求失败');
+ return d;
+}
+function field(label,value,area){
+ const f=el('div','field');f.appendChild(el('label',null,label));
+ const i=document.createElement(area?'textarea':'input');i.value=value||'';f.appendChild(i);
+ return [f,i];
+}
+function openEdit(l){
+ const s=$('sheet');s.textContent='';s.appendChild(el('h3',null,l?'编辑链接':'添加链接'));
+ const [f1,name]=field('名称',l&&l.name),[f2,url]=field('链接 https://…',l&&l.url),
+ [f3,grp]=field('分组',l?l.grp:'常用站点'),[f4,icon]=field('图标（图片地址或1-2个字）',l&&l.icon),
+ [f5,descr]=field('简介',l&&l.descr,true);
+ const err=el('div','err');
+ const row=el('div','btnrow');
+ const save=el('button','btn','保存');
+ save.onclick=async()=>{try{
+   const body={name:name.value,url:url.value,grp:grp.value,icon:icon.value,descr:descr.value,sort:l?l.sort:99};
+   if(l)await api('/api/links/'+l.id,'PUT',body);else await api('/api/links','POST',body);
+   closeModal();load();
+  }catch(e){err.textContent=e.message;}};
+ const cancel=el('button','btn ghost','取消');cancel.onclick=closeModal;
+ row.append(save,cancel);s.append(f1,f2,f3,f4,f5,err,row);openModal();
+}
+$('addBtn').onclick=()=>openEdit(null);
+$('adminBtn').onclick=()=>{
+ if(admin){localStorage.removeItem('nav_token');admin=false;render();return;}
+ const s=$('sheet');s.textContent='';s.appendChild(el('h3',null,'管理员登录'));
+ const [f,pw]=field('密码','');pw.type='password';
+ const err=el('div','err');const row=el('div','btnrow');
+ const login=el('button','btn','登录');
+ login.onclick=async()=>{try{
+   const r=await fetch(API+'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw.value})});
+   const d=await r.json();if(!r.ok)throw new Error(d.error||'登录失败');
+   localStorage.setItem('nav_token',d.token);admin=true;closeModal();render();
+  }catch(e){err.textContent=e.message;}};
+ const cancel=el('button','btn ghost','取消');cancel.onclick=closeModal;
+ row.append(login,cancel);s.append(f,err,row);openModal();
+};
+load();
+
+async function probe(){
+ const box=$('probe');const t0=performance.now();
+ try{
+  const r=await fetch(API+'/api/status');const d=await r.json();
+  const apiMs=Math.round(performance.now()-t0);
+  const dot=ok=>ok?'🟢':'🔴';
+  box.textContent='';
+  const line=document.createElement('div');
+  line.textContent=dot(d.ok)+' 后端接口 '+apiMs+'ms · '+dot(d.db.ok)+' 数据库 '+d.db.links+' 条链接 · '
+   +dot(d.render.ok)+' Render 服务 '+(d.render.ms??'-')+'ms (HTTP '+(d.render.code??'-')+')';
+  const line2=document.createElement('div');
+  line2.textContent='Cloudflare 节点 '+d.colo+' ('+d.country+') · 保活每 2 分钟 · 更新于 '+new Date().toLocaleTimeString();
+  box.append(line,line2);
+ }catch(e){box.textContent='🔴 探针：后端接口无响应';}
+}
+probe();setInterval(probe,30000);
 </script>
 </body>
 </html>
