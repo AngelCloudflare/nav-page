@@ -107,6 +107,23 @@ export default {
       }
     }
 
+
+    if (url.pathname === "/api/status" && req.method === "GET") {
+      const t0 = Date.now();
+      let render = { ok: false, ms: null, code: null };
+      try {
+        const r = await fetch("https://keepalive-swyr.onrender.com/", { method: "GET" });
+        render = { ok: r.ok, ms: Date.now() - t0, code: r.status };
+      } catch (e) { render.ms = Date.now() - t0; }
+      const cnt = await db.prepare("SELECT COUNT(*) c FROM links").first().catch(() => ({ c: -1 }));
+      return json({
+        ok: true, time: new Date().toISOString(),
+        colo: (req.cf && req.cf.colo) || "?", country: (req.cf && req.cf.country) || "?",
+        db: { ok: cnt.c >= 0, links: cnt.c },
+        render,
+      }, 200, { "Cache-Control": "no-store" });
+    }
+
     if (url.pathname === "/api/links" && req.method === "GET") {
       const { results } = await db.prepare(
         "SELECT id,name,url,grp,descr,icon,sort FROM links ORDER BY grp,sort,id").all();
