@@ -103,9 +103,9 @@ body[data-theme="mono"] .bg{background:radial-gradient(560px 420px at 18% 12%,rg
 <body>
 <div class="bg"></div><div class="bg2"></div>
 <div class="wrap">
-<header><div id="greet"></div><div id="clock">--:--</div><div id="date"></div><h1 id="title">han 的导航</h1></header>
+<header><div id="greet"></div><div id="clock">--:--</div><div id="date"></div><h1 id="title">han 的导航</h1><div id="subtitle" style="color:var(--sub);font-size:13px;letter-spacing:2px;margin-top:6px"></div></header>
 <form class="search" action="https://www.google.com/search" method="get" target="_blank" rel="noopener">
-<input name="q" placeholder="搜索点什么…" autocomplete="off"><button type="submit">搜索</button></form>
+<input id="searchInput" name="q" placeholder="搜索点什么…" autocomplete="off"><button type="submit">搜索</button></form>
 <input id="filter" placeholder="筛选链接…" style="width:100%;max-width:620px;display:block;margin:0 auto 6px;background:rgba(255,255,255,.09);border:1px solid var(--bd);border-radius:999px;color:var(--tx);padding:10px 18px;font-size:15px;outline:0">
 <div id="groups"></div>
 
@@ -230,6 +230,15 @@ async function probe(){
   box.append(line,line2);
  }catch(e){box.textContent='🔴 探针：后端接口无响应';}
 }
+
+async function loadSettings(){try{const d=await (await fetch(API+'/api/settings?t='+Date.now(),{cache:'no-store'})).json();
+ if(d.footer)$('footer').textContent=d.footer;
+ if(d.title){$('title').textContent=d.title;document.title=d.title;}
+ if(d.subtitle!=null)$('subtitle').textContent=d.subtitle;
+ if(d.search_ph)$('searchInput').placeholder=d.search_ph;
+ if(d.filter_ph)$('filter').placeholder=d.filter_ph;}catch(e){}}
+loadSettings();setInterval(loadSettings,20000);setInterval(load,20000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){load();loadSettings();}});
 probe();setInterval(probe,30000);
 </script>
 </body>
