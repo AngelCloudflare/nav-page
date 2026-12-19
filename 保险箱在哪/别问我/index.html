@@ -1,0 +1,101 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>保险箱</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:16px;max-width:640px;margin:auto}
+h1{font-size:20px} input,textarea,button{width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#e2e8f0;font-size:16px}
+button{background:#2563eb;border:0;font-weight:600} button.ghost{background:#334155}
+.card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:12px;margin:10px 0}
+.row{display:flex;gap:8px}.row button{flex:1}.small{font-size:13px;color:#94a3b8}
+.mono{font-family:monospace;word-break:break-all}
+</style></head><body>
+<h1>🔐 保险箱</h1>
+<p class="small">主密码只在这台手机里用，服务端只存密文。忘了主密码谁也解不开，请记牢。</p>
+<div id="lock">
+<input id="pw" type="password" placeholder="主密码（首次打开即设定，至少10位）" autocomplete="current-password">
+<button id="unlock">解锁</button><p id="msg" class="small"></p>
+</div>
+<div id="app" style="display:none">
+<input id="q" placeholder="搜索…">
+<div id="list"></div>
+<h3>添加 / 编辑</h3>
+<input id="f_name" placeholder="名称，如 iKuuu">
+<input id="f_user" placeholder="账号/用户名">
+<input id="f_secret" placeholder="密码 / key / 令牌">
+<textarea id="f_note" placeholder="备注（网址、用途等）" rows="2"></textarea>
+<button id="save">保存到保险箱</button>
+<button id="export" class="ghost">导出密文备份</button>
+</div>
+<script>
+const API="https://api.angelmake.eu.cc";
+let key=null,authTok=null,saltB64=null,items=[],editIdx=-1;
+const $=id=>document.getElementById(id);
+const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a)));
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function derive(pw,salt){
+ const km=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]);
+ const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:600000,hash:"SHA-256"},km,512);
+ const raw=new Uint8Array(bits);
+ key=await crypto.subtle.importKey("raw",raw.slice(0,32),"AES-GCM",false,["encrypt","decrypt"]);
+ authTok=[...raw.slice(32)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+async function encryptAll(){
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(JSON.stringify(items)));
+ return b64(iv)+"."+b64(ct);
+}
+async function persist(){
+ const data=await encryptAll();
+ const r=await fetch(API+"/api/vault",{method:"PUT",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({salt:saltB64,data,auth:authTok})});
+ if(!r.ok) throw new Error((await r.json()).error||"保存失败");
+}
+const SEED=[["iKuuu","Gmail登录","ikuuu.top 免费50GB/月 每日签到"],["InstaBox","Google登录","dashboard.instabox.sh 机器dev"],["Hoody","Gmail登录","等候名单中"],["Serv00","angelmake","审核中"],["HidenCloud","angelmake","无库存"],["Railway","Google登录","试用约2027-01-18过期"],["linux.do","angelmake","每日浏览攒LDC"],["GitHub","AngelCloudflare",""],["Cloudflare","QQ邮箱","导航后端/保活"],["Render","Google登录","导航站+保活"],["DNSHE","Gmail登录","cc.cd域名"],["导航后台","","/后台是啥/就不告诉你/"],["Fish Audio","Gmail登录","key待重建"],["Gemini API","","key在可可安全存储"],["Proton VPN","Gmail登录","邮箱未验证"]]
+ .map(a=>({name:a[0],user:a[1],secret:"",note:a[2]}));
+$("unlock").onclick=async()=>{
+ const pw=$("pw").value; if(pw.length<10){$("msg").textContent="主密码至少10位";return;}
+ $("msg").textContent="解锁中…";
+ try{
+  const v=await (await fetch(API+"/api/vault")).json();
+  if(!v.salt){ saltB64=b64(crypto.getRandomValues(new Uint8Array(16)));
+    await derive(pw,unb64(saltB64)); items=SEED; await persist();
+  }else{ saltB64=v.salt; await derive(pw,unb64(saltB64));
+    const [iv,ct]=v.data.split(".");
+    const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(iv)},key,unb64(ct));
+    items=JSON.parse(new TextDecoder().decode(pt));
+  }
+  $("lock").style.display="none";$("app").style.display="block";render();
+ }catch(e){$("msg").textContent="主密码不对或网络问题";}
+};
+function render(){
+ const q=$("q").value.trim().toLowerCase();const list=$("list");list.innerHTML="";
+ items.forEach((it,i)=>{ if(q&&!(it.name+it.user+it.note).toLowerCase().includes(q))return;
+  const d=document.createElement("div");d.className="card";
+  const t=document.createElement("b");t.textContent=it.name;d.appendChild(t);
+  const u=document.createElement("div");u.className="small";u.textContent=it.user+(it.note?" · "+it.note:"");d.appendChild(u);
+  const s=document.createElement("div");s.className="mono";s.textContent=it.secret?"••••••••":"（未填密码）";d.appendChild(s);
+  const row=document.createElement("div");row.className="row";
+  const cp=document.createElement("button");cp.textContent="复制密码";
+  cp.onclick=async()=>{await navigator.clipboard.writeText(it.secret||"");cp.textContent="已复制";setTimeout(()=>cp.textContent="复制密码",1200);};
+  const ed=document.createElement("button");ed.className="ghost";ed.textContent="编辑";
+  ed.onclick=()=>{editIdx=i;$("f_name").value=it.name;$("f_user").value=it.user;$("f_secret").value=it.secret;$("f_note").value=it.note;window.scrollTo(0,document.body.scrollHeight);};
+  const del=document.createElement("button");del.className="ghost";del.textContent="删除";
+  del.onclick=async()=>{if(confirm("删 "+it.name+"？")){items.splice(i,1);await persist();render();}};
+  row.append(cp,ed,del);d.appendChild(row);list.appendChild(d);
+ });
+}
+$("q").oninput=render;
+$("save").onclick=async()=>{
+ const it={name:$("f_name").value.trim(),user:$("f_user").value.trim(),secret:$("f_secret").value,note:$("f_note").value.trim()};
+ if(!it.name)return alert("填名称");
+ if(editIdx>=0)items[editIdx]=it;else items.push(it);
+ editIdx=-1;await persist();render();
+ $("f_name").value=$("f_user").value=$("f_secret").value=$("f_note").value="";
+ alert("已加密保存");
+};
+$("export").onclick=async()=>{
+ const v=await (await fetch(API+"/api/vault")).json();
+ await navigator.clipboard.writeText(JSON.stringify(v));alert("密文备份已复制，存好（没有主密码解不开）");
+};
+</script></body></html>
