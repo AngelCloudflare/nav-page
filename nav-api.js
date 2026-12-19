@@ -194,6 +194,14 @@ export default {
       return json({ ok: true });
     }
 
+    const fm = url.pathname.match(/^\/api\/files\/(.+)$/);
+    if (fm && req.method === "GET" && env.FILES) {
+      const name = decodeURIComponent(fm[1]);
+      const r = await env.FILES.getWithMetadata("f:" + name, { type: "arrayBuffer" });
+      if (!r.value) return json({ error: "文件不存在" }, 404);
+      return new Response(r.value, { headers: { ...CORS, "Content-Type": (r.metadata && r.metadata.type) || "application/octet-stream", "Content-Disposition": "attachment; filename*=UTF-8''" + encodeURIComponent(name) } });
+    }
+
     // everything below needs admin session
     if (!(await auth(db, req))) return json({ error: "未登录" }, 401);
 
@@ -219,6 +227,35 @@ export default {
       return json({ ok: true });
     }
 
+
+    if (url.pathname === "/api/files" && req.method === "GET") {
+      if (!env.FILES) return json({ error: "FILES KV 未绑定" }, 500);
+      const list = await env.FILES.list({ prefix: "f:" });
+      return json({ files: list.keys.map(k => ({ name: k.name.slice(2), size: k.metadata && k.metadata.size, type: k.metadata && k.metadata.type, at: k.metadata && k.metadata.at })) });
+    }
+    if (url.pathname === "/api/files" && req.method === "POST") {
+      if (!env.FILES) return json({ error: "FILES KV 未绑定" }, 500);
+      const name = String(url.searchParams.get("name") || "").slice(0, 120).replace(/[/\\]/g, "_");
+      if (!name) return json({ error: "缺文件名" }, 400);
+      const buf = await req.arrayBuffer();
+      if (!buf.byteLength || buf.byteLength > 25 * 1024 * 1024) return json({ error: "文件需在25MB内" }, 400);
+      await env.FILES.put("f:" + name, buf, { metadata: { size: buf.byteLength, type: req.headers.get("Content-Type") || "application/octet-stream", at: Date.now() } });
+      return json({ ok: true, name, size: buf.byteLength });
+    }
+    if (fm && req.method === "DELETE") {
+      await env.FILES.delete("f:" + decodeURIComponent(fm[1]));
+      return json({ ok: true });
+    }
+    if (fm && req.method === "PUT") {
+      const body = await req.json().catch(() => ({}));
+      const nn = String(body.name || "").slice(0, 120).replace(/[/\\]/g, "_");
+      if (!nn) return json({ error: "缺新名" }, 400);
+      const r = await env.FILES.getWithMetadata("f:" + decodeURIComponent(fm[1]), { type: "arrayBuffer" });
+      if (!r.value) return json({ error: "文件不存在" }, 404);
+      await env.FILES.put("f:" + nn, r.value, { metadata: r.metadata });
+      await env.FILES.delete("f:" + decodeURIComponent(fm[1]));
+      return json({ ok: true, name: nn });
+    }
 
     if (url.pathname === "/api/export" && req.method === "GET") {
       const { results } = await db.prepare("SELECT name,url,grp,descr,icon,sort,clicks FROM links ORDER BY sort,id").all();
