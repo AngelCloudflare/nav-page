@@ -1,0 +1,15 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>文件中转</title><style>body{font-family:system-ui;margin:16px;background:#111;color:#eee}input,button{font-size:16px;padding:10px;margin:4px 0;border-radius:8px;border:1px solid #444;background:#222;color:#eee}button{background:#2563eb;border:0}.f{border:1px solid #333;border-radius:10px;padding:10px;margin:8px 0}a{color:#60a5fa}.s{color:#999;font-size:13px}</style></head><body>
+<h2>📁 文件中转</h2><div id="login"><input id="pw" type="password" placeholder="后台密码"><button onclick="login()">登录</button></div>
+<div id="main" style="display:none"><input id="file" type="file"><button onclick="up()">上传</button><div id="msg" class="s"></div><div id="list"></div></div>
+<script>
+const API='https://api.angelmake.eu.cc';let T=localStorage.nav_token||'';
+const H=()=>({Authorization:'Bearer '+T});
+async function login(){let r=await fetch(API+'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw.value})});let d=await r.json();if(!r.ok)return alert(d.error);T=d.token;localStorage.nav_token=T;show()}
+function show(){loginEl();load()}function loginEl(){document.getElementById('login').style.display=T?'none':'block';main.style.display=T?'block':'none'}
+async function load(){let r=await fetch(API+'/api/files',{headers:H()});if(!r.ok){T='';localStorage.nav_token='';loginEl();return}let d=await r.json();list.innerHTML=d.files.map(f=>`<div class="f"><a href="${API}/api/files/${encodeURIComponent(f.name)}">${f.name}</a><div class="s">${(f.size/1048576).toFixed(2)} MB · ${new Date(f.at).toLocaleString()}</div><button onclick="rn('${f.name}')">改名</button> <button onclick="del('${f.name}')">删除</button> <button onclick="cp('${f.name}')">复制链接</button></div>`).join('')||'暂无文件'}
+async function up(){let f=file.files[0];if(!f)return;msg.textContent='上传中…';let r=await fetch(API+'/api/files?name='+encodeURIComponent(f.name),{method:'POST',headers:{...H(),'Content-Type':f.type||'application/octet-stream'},body:f});let d=await r.json();msg.textContent=r.ok?'上传成功':d.error;load()}
+async function del(n){if(!confirm('删 '+n+'？'))return;await fetch(API+'/api/files/'+encodeURIComponent(n),{method:'DELETE',headers:H()});load()}
+async function rn(n){let nn=prompt('新文件名',n);if(!nn)return;await fetch(API+'/api/files/'+encodeURIComponent(n),{method:'PUT',headers:{...H(),'Content-Type':'application/json'},body:JSON.stringify({name:nn})});load()}
+function cp(n){navigator.clipboard.writeText(API+'/api/files/'+encodeURIComponent(n));msg.textContent='链接已复制'}
+loginEl();if(T)load();
+</script></body></html>
