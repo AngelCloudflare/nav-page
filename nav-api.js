@@ -165,6 +165,29 @@ export default {
     }
 
 
+    // vault: server only stores ciphertext + salt + verifier hash; master password never leaves client
+    if (url.pathname === "/api/vault" && req.method === "GET") {
+      const { results } = await db.prepare("SELECT k,v FROM settings WHERE k IN ('vault_salt','vault_data')").all();
+      const out = { salt: null, data: null };
+      for (const r of results) { if (r.k === "vault_salt") out.salt = r.v; if (r.k === "vault_data") out.data = r.v; }
+      return json(out, 200, { "Cache-Control": "no-store" });
+    }
+    if (url.pathname === "/api/vault" && req.method === "PUT") {
+      const body = await req.json().catch(() => ({}));
+      const salt = String(body.salt || ""), data = String(body.data || ""), authTok = String(body.auth || "");
+      if (!/^[A-Za-z0-9+/=]{16,64}$/.test(salt) || data.length < 20 || data.length > 500000 || !/^[a-f0-9]{64}$/.test(authTok))
+        return json({ error: "bad vault payload" }, 400);
+      const row = await db.prepare("SELECT v FROM settings WHERE k='vault_verifier'").first();
+      const vh = await sha256("vault-auth:" + authTok);
+      if (row && row.v !== vh) return json({ error: "主密码不对" }, 401);
+      await db.batch([
+        db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('vault_salt',?)").bind(salt),
+        db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('vault_data',?)").bind(data),
+        db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('vault_verifier',?)").bind(vh),
+      ]);
+      return json({ ok: true });
+    }
+
     const cm = url.pathname.match(/^\/api\/links\/(\d+)\/click$/);
     if (cm && req.method === "POST") {
       await db.prepare("UPDATE links SET clicks=clicks+1 WHERE id=?").bind(+cm[1]).run();
